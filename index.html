@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conversor IPYNB → Python</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background: white;
+      padding: 2rem;
+      border-radius: 20px;
+      width: 90%;
+      max-width: 900px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    .dropzone {
+      border: 3px dashed #94a3b8;
+      border-radius: 16px;
+      padding: 50px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+    }
+    .dropzone.dragover {
+      background: #dbeafe;
+      border-color: #2563eb;
+    }
+    ul {
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Conversor IPYNB → Python</h1>
+
+
+    <p>
+      Arrastra notebooks de Jupyter o selecciónalos manualmente. Las celdas Markdown se convierten a comentarios Python.
+    </p>
+
+
+    <div id="dropzone" class="dropzone">
+      <p><b>Arrastra y suelta archivos .ipynb aquí</b></p>
+      <p>o</p>
+      <input id="fileInput" type="file" accept=".ipynb" multiple>
+    </div>
+
+
+    <h3>Archivos convertidos</h3>
+    <ul id="results"></ul>
+  </div>
+
+
+  <script>
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const results = document.getElementById('results');
+
+
+    function notebookToPython(notebook) {
+      return (notebook.cells || []).map(cell => {
+        const content = Array.isArray(cell.source)
+          ? cell.source.join('')
+          : (cell.source || '');
+        if (cell.cell_type === 'markdown') {
+          return content
+            .split('
+')
+            .map(line => '# ' + line)
+            .join('
+');
+        }
+
+        if (cell.cell_type === 'code') {
+          return content;
+        }
+
+        return '';
+      }).join('
+');
+    }
+    async function convertFile(file) {
+      const text = await file.text();
+      const notebook = JSON.parse(text);
+      const pythonCode = notebookToPython(notebook);
+      const blob = new Blob([pythonCode], { type: 'text/x-python' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.name.replace(/\.ipynb$/i, '.py');
+      a.click();
+      URL.revokeObjectURL(url);
+      const li = document.createElement('li');
+      li.textContent = file.name;
+      results.appendChild(li);
+    }
+    async function processFiles(files) {
+      results.innerHTML = '';
+      for (const file of files) {
+        if (file.name.toLowerCase().endsWith('.ipynb')) {
+          await convertFile(file);
+        }
+      }
+    }
+
+    fileInput.addEventListener('change', e => {
+      processFiles(e.target.files);
+    });
+    dropzone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.classList.remove('dragover');
+    });
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      processFiles(e.dataTransfer.files);
+    });
+  </script>
+</body>
+</html>
