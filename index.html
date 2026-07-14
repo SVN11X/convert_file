@@ -1,133 +1,273 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Conversor IPYNB → Python</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f1f5f9;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      margin: 0;
-    }
-    .container {
-      background: white;
-      padding: 2rem;
-      border-radius: 20px;
-      width: 90%;
-      max-width: 900px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-    }
-    .dropzone {
-      border: 3px dashed #94a3b8;
-      border-radius: 16px;
-      padding: 50px;
-      text-align: center;
-      background: #f8fafc;
-      cursor: pointer;
-    }
-    .dropzone.dragover {
-      background: #dbeafe;
-      border-color: #2563eb;
-    }
-    ul {
-      margin-top: 1rem;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conversor IPYNB → Python</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    margin: 0;
+    padding: 30px;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    background: white;
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 5px 20px rgba(0,0,0,.15);
+}
+
+h1 {
+    margin-top: 0;
+}
+
+.dropzone {
+    border: 3px dashed #94a3b8;
+    border-radius: 12px;
+    padding: 50px;
+    text-align: center;
+    background: #f8fafc;
+    transition: .2s;
+}
+
+.dropzone.dragover {
+    background: #dbeafe;
+    border-color: #2563eb;
+}
+
+button {
+    margin-top: 20px;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    background: #2563eb;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+button:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+.status {
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+ul {
+    margin-top: 15px;
+}
+</style>
+
 </head>
+
 <body>
-  <div class="container">
-    <h1>Conversor IPYNB → Python</h1>
 
+<div class="container">
 
-    <p>
-      Arrastra notebooks de Jupyter o selecciónalos manualmente. Las celdas Markdown se convierten a comentarios Python.
-    </p>
+    <h1>Conversor IPYNB → Python</h1>
 
+    <p>
+        Arrastra notebooks de Jupyter o selecciónalos manualmente.
+        Las celdas Markdown serán convertidas a comentarios Python.
+    </p>
 
-    <div id="dropzone" class="dropzone">
-      <p><b>Arrastra y suelta archivos .ipynb aquí</b></p>
-      <p>o</p>
-      <input id="fileInput" type="file" accept=".ipynb" multiple>
-    </div>
+    <div id="dropzone" class="dropzone">
+        <p><strong>Arrastra y suelta archivos .ipynb aquí</strong></p>
+        <p>o</p>
 
+        <input
+            id="fileInput"
+            type="file"
+            accept=".ipynb"
+            multiple>
+    </div>
 
-    <h3>Archivos convertidos</h3>
-    <ul id="results"></ul>
-  </div>
+    <div class="status" id="fileCount">
+        No hay archivos cargados.
+    </div>
 
+    <button id="convertBtn" disabled>
+        Convertir archivos
+    </button>
 
-  <script>
-    const dropzone = document.getElementById('dropzone');
-    const fileInput = document.getElementById('fileInput');
-    const results = document.getElementById('results');
+    <h3>Archivos convertidos</h3>
 
+    <ul id="results"></ul>
 
-    function notebookToPython(notebook) {
-      return (notebook.cells || []).map(cell => {
-        const content = Array.isArray(cell.source)
-          ? cell.source.join('')
-          : (cell.source || '');
-        if (cell.cell_type === 'markdown') {
-          return content
-            .split('
-')
-            .map(line => '# ' + line)
-            .join('
-');
-        }
+</div>
 
-        if (cell.cell_type === 'code') {
-          return content;
-        }
+<script>
 
-        return '';
-      }).join('
-');
-    }
-    async function convertFile(file) {
-      const text = await file.text();
-      const notebook = JSON.parse(text);
-      const pythonCode = notebookToPython(notebook);
-      const blob = new Blob([pythonCode], { type: 'text/x-python' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file.name.replace(/\.ipynb$/i, '.py');
-      a.click();
-      URL.revokeObjectURL(url);
-      const li = document.createElement('li');
-      li.textContent = file.name;
-      results.appendChild(li);
-    }
-    async function processFiles(files) {
-      results.innerHTML = '';
-      for (const file of files) {
-        if (file.name.toLowerCase().endsWith('.ipynb')) {
-          await convertFile(file);
-        }
-      }
+const dropzone = document.getElementById("dropzone");
+const fileInput = document.getElementById("fileInput");
+const convertBtn = document.getElementById("convertBtn");
+const results = document.getElementById("results");
+const fileCount = document.getElementById("fileCount");
+
+let selectedFiles = [];
+
+function updateCounter() {
+
+    fileCount.textContent =
+        `${selectedFiles.length} archivo(s) cargado(s).`;
+
+    convertBtn.disabled = selectedFiles.length === 0;
+}
+
+function notebookToPython(notebook) {
+
+    return (notebook.cells || [])
+
+        .map(cell => {
+
+            const content = Array.isArray(cell.source)
+                ? cell.source.join("")
+                : (cell.source || "");
+
+            if (cell.cell_type === "markdown") {
+
+                return content
+                    .split("\n")
+                    .map(line => "# " + line)
+                    .join("\n");
+            }
+
+            if (cell.cell_type === "code") {
+                return content;
+            }
+
+            return "";
+        })
+
+        .join("\n\n");
+}
+
+async function convertFile(file) {
+
+    const text = await file.text();
+
+    const notebook = JSON.parse(text);
+
+    const pythonCode = notebookToPython(notebook);
+
+    const blob = new Blob(
+        [pythonCode],
+        { type: "text/x-python" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.download =
+        file.name.replace(/\.ipynb$/i, ".py");
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+
+    const li = document.createElement("li");
+
+    li.textContent =
+        `${file.name} → ${file.name.replace(/\.ipynb$/i,'.py')}`;
+
+    results.appendChild(li);
+}
+
+async function convertAll() {
+
+    results.innerHTML = "";
+
+    convertBtn.disabled = true;
+
+    convertBtn.textContent = "Convirtiendo...";
+
+    for (const file of selectedFiles) {
+
+        try {
+
+            await convertFile(file);
+
+        } catch(error) {
+
+            console.error(error);
+
+            const li = document.createElement("li");
+
+            li.textContent =
+                `ERROR: ${file.name}`;
+
+            results.appendChild(li);
+        }
     }
 
-    fileInput.addEventListener('change', e => {
-      processFiles(e.target.files);
-    });
-    dropzone.addEventListener('dragover', e => {
-      e.preventDefault();
-      dropzone.classList.add('dragover');
-    });
-    dropzone.addEventListener('dragleave', () => {
-      dropzone.classList.remove('dragover');
-    });
-    dropzone.addEventListener('drop', e => {
-      e.preventDefault();
-      dropzone.classList.remove('dragover');
-      processFiles(e.dataTransfer.files);
-    });
-  </script>
+    convertBtn.textContent = "Conversión finalizada";
+
+    setTimeout(() => {
+        convertBtn.textContent = "Convertir archivos";
+        convertBtn.disabled = false;
+    }, 2000);
+}
+
+fileInput.addEventListener("change", (e) => {
+
+    selectedFiles =
+        Array.from(e.target.files)
+            .filter(f =>
+                f.name.toLowerCase().endsWith(".ipynb")
+            );
+
+    updateCounter();
+});
+
+convertBtn.addEventListener(
+    "click",
+    convertAll
+);
+
+dropzone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropzone.classList.add("dragover");
+});
+
+dropzone.addEventListener("dragleave", () => {
+    dropzone.classList.remove("dragover");
+});
+
+dropzone.addEventListener("drop", (e) => {
+
+    e.preventDefault();
+
+    dropzone.classList.remove("dragover");
+
+    selectedFiles =
+        Array.from(e.dataTransfer.files)
+            .filter(f =>
+                f.name.toLowerCase().endsWith(".ipynb")
+            );
+
+    updateCounter();
+});
+
+</script>
+
 </body>
 </html>
