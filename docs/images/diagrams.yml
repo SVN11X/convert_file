@@ -1,0 +1,23 @@
+# The content of each image. The style and the icons live in SVN11X/standards. Never edit an SVG by hand.
+# From a clone of standards: python scripts/diagrams.py build --folder ../convert_file/docs/images
+
+diagrams:
+  capture-page:
+    format: capture
+    file: page
+    date: 2026-12-30
+    title: {es: "¿Qué ves al abrir la página?", en: "What do you see on the page?"}
+    alt:
+      es: "La página con el área para soltar notebooks, el botón para convertir y la lista de resultados."
+      en: "The page with the area to drop notebooks, the button to convert and the list of results."
+
+  how-it-works:
+    format: steps
+    title: {es: "¿Qué pasa con cada celda?", en: "What happens to each cell?"}
+    alt:
+      es: "La página lee el notebook, deja el código igual, convierte el texto en comentarios y descarga un archivo de Python."
+      en: "The page reads the notebook, keeps the code, turns the text into comments and downloads a Python file."
+    cards:
+      - {role: neutral, icon: document, es: ["Notebook", "texto y código"], en: ["Notebook", "text and code"]}
+      - {role: work, icon: change, es: ["Texto", "pasa a comentario"], en: ["Text", "becomes comments"]}
+      - {brand: python, es: ["Python", "archivo .py"], en: ["Python", ".py file"]}
